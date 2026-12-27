@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { DURATION_REGEX } from "../shared/utils/duration";
+
+const durationSchema = (fallback: string) =>
+  z.string().regex(DURATION_REGEX, "Duration must look like '15m', '12h', '7d'").default(fallback);
 
 const envSchema = z
   .object({
@@ -9,11 +13,15 @@ const envSchema = z
 
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 chars"),
     JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 chars"),
-    JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
-    JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+    JWT_ACCESS_EXPIRES_IN: durationSchema("15m"),
+    JWT_REFRESH_EXPIRES_IN: durationSchema("7d"),
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 
     CORS_ORIGIN: z.string().default("http://localhost:5173"),
+
+    // Сколько прокси стоит перед приложением (в проде — 1: CloudFront).
+    // Нужно, чтобы req.ip был реальным IP клиента (rate limit, сессии), а не IP прокси
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   })
   .refine((data) => data.JWT_SECRET !== data.JWT_REFRESH_SECRET, {
     message: "JWT_SECRET and JWT_REFRESH_SECRET must differ",

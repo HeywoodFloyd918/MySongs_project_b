@@ -8,23 +8,30 @@ import {
   verifyRefreshToken,
 } from "./token.service";
 import { ConflictError, UnauthorizedError } from "../../shared/errors/AppError";
+import { durationToMs } from "../../shared/utils/duration";
+import { env } from "../../config/env";
 
 type SafeUser = Omit<User, "passwordHash">;
 type AuthResult = { accessToken: string; refreshToken: string; user: SafeUser };
 
-const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const REFRESH_TTL_MS = durationToMs(env.JWT_REFRESH_EXPIRES_IN);
 
 export class AuthService {
   constructor(private readonly repo: AuthRepository) {}
 
-  async register(email: string, password: string): Promise<AuthResult> {
+  async register(
+    email: string,
+    password: string,
+    userAgent?: string,
+    ip?: string
+  ): Promise<AuthResult> {
     const existing = await this.repo.findByEmail(email);
     if (existing) throw new ConflictError("Email already in use");
 
     const passwordHash = await hashPassword(password);
     const user = await this.repo.create({ email, passwordHash, role: Role.USER });
 
-    const tokens = await this.createTokens(user);
+    const tokens = await this.createTokens(user, userAgent, ip);
     return { ...tokens, user: this.sanitize(user) };
   }
 

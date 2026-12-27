@@ -1,7 +1,7 @@
 import { prisma } from "../../infrastructure/database/prisma";
 
 const playlistInclude = {
-  songs: { include: { song: true } },
+  songs: { include: { song: true }, orderBy: { addedAt: "asc" } },
 } as const;
 
 export class PlaylistsRepository {
